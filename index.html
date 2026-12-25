@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Eigenlicht</title>
+<meta name="claude:search" content="Eigenlicht is a two-minute real-time film and toy. One pixel lights a hand in a lace glove; the screen shows what it lights, and that picture becomes the next lamp, until a photograph has made itself. Touch the glass to be the only lamp, walk round the sheet of light, zoom until the hand is numbers. Black, candle-warm, with typeset equations. WebGPU light transport, eigenvector, radiance cascades demo.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root{--ink:#efe4d6;--dim:#a99c8c;--low:#6d6358;--line:#2a2622;--f:"Old Standard TT","Libre Caslon Text",Georgia,serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:17px/1.5 var(--f);overflow:hidden;overscroll-behavior:none}
+button,input{font:inherit;color:inherit}
+#room{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#stage{position:relative;align-self:end;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
+#gl,#film{position:absolute;inset:0;width:100%;height:100%;display:block}
+#film{object-fit:contain;background:#000}
+#px{position:absolute;width:2px;height:2px;margin:-1px;background:#fff;left:22.6%;top:39%;transition:opacity .6s}
+#words{width:min(100vw,720px);height:148px;padding:14px 20px 0;text-align:center;display:grid;align-content:start;justify-items:center;gap:8px;pointer-events:none}
+#math{height:46px;display:grid;place-items:center;color:var(--dim);transition:opacity .45s}
+#math svg{max-width:min(92vw,560px);height:auto;max-height:46px;overflow:visible}
+#math .r{fill:#ff6a4d;stroke:#ff6a4d}#math .g{fill:#7fe08a;stroke:#7fe08a}#math .b{fill:#7ea2ff;stroke:#7ea2ff}
+#line{font-style:italic;font-size:clamp(20px,5.4vw,25px);line-height:1.28;text-wrap:balance;white-space:pre-line;transition:opacity .45s;margin:0}
+#title{font-size:clamp(38px,11vw,54px);line-height:1;letter-spacing:.005em;margin:0;font-weight:400}
+#small{color:var(--dim);font-size:15px;margin:0;font-variant-numeric:tabular-nums}
+.off{opacity:0}
+#bar{width:min(100vw,720px);display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px;padding:0 10px 8px;min-height:56px}
+#bar nav{display:flex}#bar button{background:none;border:0;padding:0 12px;height:44px;min-width:44px;color:var(--dim);cursor:pointer}
+#bar button:hover,#bar button[aria-pressed=true]{color:var(--ink)}#bar button:focus-visible,#notes button:focus-visible,input:focus-visible,a:focus-visible{outline:1px solid var(--ink);outline-offset:2px}
+#bar button[hidden]{display:none}
+#knobs{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:0 8px;align-items:center}#knobs[hidden]{visibility:hidden;display:grid}
+#knobs label{display:grid;color:var(--dim);font-size:14px;line-height:1.1;gap:0}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:26px;background:none;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--low)}input[type=range]::-moz-range-track{height:1px;background:var(--low)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:14px;margin-top:-7px;background:var(--ink);border-radius:0}input[type=range]::-moz-range-thumb{width:11px;height:14px;background:var(--ink);border:0;border-radius:0}
+@media(max-width:640px){#room.toy #math{display:none}#knobs{position:absolute;left:max(20px,env(safe-area-inset-left));right:max(20px,env(safe-area-inset-right));bottom:calc(60px + env(safe-area-inset-bottom));gap:26px;padding:0}#knobs[hidden]{display:none}#bar{grid-template-columns:1fr auto}}
+#knobs label{white-space:nowrap}
+#why{color:var(--dim);font-size:15px;padding:0 12px;line-height:44px}#why[hidden]{display:none}#room.video{grid-template-rows:minmax(0,1fr) auto}#room.video #words{display:none}#room.video #stage{width:100%!important;height:100%!important;align-self:stretch;cursor:auto;touch-action:auto}
+#load{position:absolute;left:0;right:0;bottom:0;height:1px;overflow:hidden}#load i{position:absolute;top:0;width:1px;height:1px;background:#fff}
+#room.over{grid-template-rows:minmax(0,1fr) auto}#room.over #words{position:absolute;bottom:64px;height:auto;padding-bottom:10px;text-shadow:0 0 12px #000,0 0 3px #000}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* notes */
+#notes{position:fixed;inset:0;background:#0b0a09;color:var(--ink);overflow:auto;-webkit-overflow-scrolling:touch;visibility:hidden;opacity:0;transition:opacity .25s;z-index:5;overscroll-behavior:contain}
+#notes.on{visibility:visible;opacity:1}
+#notes article{max-width:680px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 20px 80px}
+#notes header{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;background:#0b0a09;padding:6px 0;z-index:1}#notes header button{background:none;border:0;height:44px;padding:0 4px;color:var(--ink);cursor:pointer}
+#notes h1{font-weight:400;font-size:clamp(36px,10vw,50px);line-height:1.02;margin:22px 0 10px}#notes h2{font-weight:400;font-size:25px;line-height:1.2;margin:44px 0 8px}
+#notes p{margin:0 0 14px}#notes .m{margin:20px 0;color:var(--ink);overflow-x:auto}#notes .m svg{max-width:100%;height:auto;max-height:64px}
+#notes a{color:var(--ink);text-underline-offset:3px}#notes dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0;margin:14px 0}#notes dt,#notes dd{margin:0;padding:9px 0;border-top:1px solid var(--line)}#notes dd{text-align:right;padding-left:16px;font-variant-numeric:tabular-nums}
+#notes details{margin-top:28px;color:var(--dim);font-size:15px}#notes summary{cursor:pointer;min-height:44px;line-height:44px}
+#notes figure{margin:18px 0}#notes img{width:100%;height:auto;display:block;background:#000}#notes figcaption{color:var(--dim);font-size:15px;padding-top:8px}
+</style>
+</head>
+<body>
+<div id="room">
+  <div id="stage"><canvas id="gl"></canvas><i id="px"></i><div id="load"></div></div>
+  <div id="words"><div id="math"><h1 id="title">Eigenlicht</h1></div><p id="line">Touch any pixel.</p><p id="small"></p></div>
+  <div id="bar"><nav><button id="bFilm" hidden>Film</button><button id="bPlay" hidden>Play</button><span id="why" hidden>A recording. Live it needs WebGPU.</span></nav>
+    <div id="knobs" hidden><label>Walk round<input id="kWalk" type="range" min="-180" max="180" step="0.5" value="0"></label><label>Closer<input id="kDive" type="range" min="0" max="13" step="0.02" value="0"></label></div>
+    <nav><button id="bSound" aria-pressed="true">Sound</button><button id="bNotes">Notes</button></nav></div>
+</div>
+<section id="notes" aria-hidden="true"><article><header><button id="bClose">Close</button><claude-share></claude-share></header><h1>How a picture lights itself</h1>
+<p><i>Eigenlicht</i>, “own light”, is a nineteenth-century German word for the faint light people report seeing in total darkness. Here it is meant literally.</p>
+<p>There is no lamp in this room. There is a sheet of glass, your screen, and a hand in a lace glove 18 millimetres behind it. Light one pixel and a little light falls on the lace. The screen shows what an eye in front of it would see. That picture is now the lamp. Its light falls on the hand, the screen shows that, and so on.</p>
+<div class="m" data-math="loop"></div>
+<p>After four passes there is a photograph. After twenty it has stopped changing by any amount a screen can show.</p>
+
+<h2>It does not matter where you begin</h2>
+<p>Every step only adds and multiplies positive numbers: light in, light out. For such a step <i>A</i>, Oskar Perron and Georg Frobenius proved more than a century ago that there is exactly one picture that comes back as itself, only brighter or darker by a factor.</p>
+<div class="m" data-math="eigen"></div>
+<p>So the first pixel is forgotten. I measured it: eight random pixels, each left to run on its own, and the average difference between the lamps they end up as.</p>
+<dl><dt>after 2 passes</dt><dd>58&#8239;%</dd><dt>after 5</dt><dd>21&#8239;%</dd><dt>after 10</dt><dd>4.1&#8239;%</dd><dt>after 20</dt><dd>0.16&#8239;%</dd><dt>after 30</dt><dd>0.004&#8239;%</dd></dl>
+<p>The difference shrinks by the same factor every time, 0.72. Three separate loops run at once, one per colour, because skin returns more red than blue; each is held at its own brightness, or the picture would drift to deep red.</p>
+
+<h2>The hand is a matrix</h2>
+<p>How much of each patch of screen reaches each point of skin and thread? That was worked out beforehand by following 910 million light paths from the hand to the glass, through the holes in the lace, over up to four bounces, for twelve poses. The answer is a table of 237,044 rows. Squeezed, each row is 32 small numbers. Your device multiplies them by the picture, every frame. There is no other light: no ambient, no fill, nothing hidden behind you.</p>
+<div class="m" data-math="surface"></div>
+<p>The movement is squeezed the same way. The skin has 69,908 points, and eight numbers a moment place them all to within a hundredth of a millimetre on average.</p>
+
+<h2>Light in the glass</h2>
+<p>In the opening, one white pixel turns out to be three lamps, and their light runs sideways through the glass among the threads. That is solved exactly as flat as it looks, with Orion Reed’s reciprocal form of Holographic Radiance Cascades. Every point of a 512 × 512 square (256 × 256 on phones) lights every other, and the light from <i>p</i> to <i>q</i> equals the light from <i>q</i> to <i>p</i>.</p>
+<div class="m" data-math="join"></div>
+<dl><dt>light from <i>p</i> to <i>q</i> against light from <i>q</i> to <i>p</i></dt><dd>0.02&#8239;% apart</dd><dt>my version against rhrc-ts</dt><dd>0.07&#8239;%</dd><dt>against rays followed one by one</dt><dd>1.9&#8239;%</dd><dt>a closed white room must stay white</dt><dd>within 0.05&#8239;%</dd></dl>
+<p>The same solver lights the thin haze round the hand. In the opening, red floods one side and blue the other because the three lamps stand in each other’s way. Nobody chose that.</p>
+
+<h2>What you hear</h2>
+<p>The sound uses the picture’s own table. Every row of the glass is a string, every column shifts it by a tenth of a hertz, and the light of a patch is its loudness. The first pixel is the first tone, and each pass swallows it as fast as the picture swallows the pixel. What is left is a chord without a single swell in it: 540 steady tones that beat against each other, and the beats draw the hand, from the forearm to the fingertips. When the camera goes behind the glass, they run backwards.</p>
+
+<h2>A second opinion</h2>
+<p>I gave the settled lamp to Blender’s path tracer. It follows light one ray at a time and knows nothing of tables, matrices or loops. It lit the same hand, and nothing was scaled to make the two agree.</p>
+<figure><img src="pair.webp" width="864" height="540" loading="lazy" alt="The same hand in a lace glove twice, side by side, hard to tell apart"><figcaption>Left: this page. Right: Blender, with the same lamp.</figcaption></figure>
+<dl><dt>light in the whole picture, red, green, blue</dt><dd>6.5, 4.3, 5.0&#8239;% more here</dd><dt>correlation of the two pictures</dt><dd>.98 to .99</dd><dt>mean difference, brighter half of the hand</dt><dd>9 to 10&#8239;%</dd><dt>darker half</dt><dd>15 to 21&#8239;%</dd></dl>
+<p>Then I lit 180 patches of the glass one after another, wrote down what came back, and asked ordinary linear algebra for the strongest eigenvector of that table. It is the lamp the loop had found by itself, to within 1 to 4&#8239;%. And with every pixel dark, the brightest number in the picture is exactly 0.</p>
+
+<h2>What is simplified</h2>
+<p>The haze round the hand is solved as a flat world lying in the plane of the screen, not as a volume. The glass burns brighter towards the hand than it shows towards you, by the factor that keeps the picture steady; a passive screen could not do that. The light table is squeezed: in the bright parts it is off by about 5&#8239;%, in the darkest tenth by a third. Pearl and gold follow one mirrored ray per pixel, and that ray meets a hand made of eight capsules. While a single pixel is the lamp, its direct light and its shadows are computed and its bounces estimated. The flat glove is drawn at 92&#8239;% of its size so that it fits the glass. The loop passes light through twelve by fifteen soft patches of screen, not through every pixel by itself.</p>
+
+<h2>Made of</h2>
+<p>The hand, its glove pattern and its movement are Maxim Esipov’s <a href="https://github.com/Qwinty/lace-glove-webgpu">lace glove</a> (MIT), itself written entirely in code. The light, the glass, the loop and every shader here are new. The flat solver follows <a href="https://github.com/donpark/rhrc-ts">rhrc-ts</a> (MIT), after <a href="https://orionreed.github.io/radiance/reciprocal-hrc/">Orion Reed’s method</a>, which builds on <a href="https://arxiv.org/abs/2505.02041">Holographic Radiance Cascades</a> by Rouli Freeman, Alexander Sannikov and Adrian Margel. Finding eigenvectors by photographing and projecting again was done with a real projector and a real camera by <a href="https://www.cs.cmu.edu/~motoole2/opticalcomputing.html">Matthew O’Toole and Kiriakos Kutulakos</a> in 2010. It runs on <a href="https://vgpu.sh">vgpu</a>. Blender made the check pictures. The equations were set by MathJax, the numbers in the last seconds are Latin Modern, the rest is Old Standard.</p>
+<details><summary>Licences</summary><p>lace-glove-webgpu: Copyright (c) 2026 Maxim Esipov<br>rhrc-ts: Copyright (c) 2026 rhrc-ts contributors<br>vgpu: Copyright (c) 2025 Vercel, Inc.</p><p>All three under the MIT License:</p><p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p><p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p><p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p><p>Latin Modern: GUST Font License.</p></details>
+</article></section>
+<script type="module" src="app.js"></script>
+</body>
+</html>
