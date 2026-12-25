@@ -1,0 +1,12 @@
+// build.mjs: src + data -> dist/, the folder that gets published. node tools/build.mjs
+import { build } from 'esbuild'; import { mkdirSync, rmSync, readdirSync, readFileSync, writeFileSync, copyFileSync, existsSync, statSync } from 'node:fs'; import { resolveShader } from '@vgpu/wgsl/runtime'; import { prepareShader } from '@vgpu/wgsl/prepare'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const R = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), O = R + '/dist'; rmSync(O, { recursive: true, force: true }); mkdirSync(O + '/data', { recursive: true });
+// shaders: imports resolved, reflection attached, so that the page ships no WGSL parser
+const sh = {}; for (const f of readdirSync(R + '/src/wgsl').filter((f) => f.endsWith('.wgsl'))) { const entry = `${R}/src/wgsl/${f}`, src = readFileSync(entry, 'utf8'); if (!/@(vertex|fragment|compute)/.test(src)) continue; const r = await resolveShader({ entry }); sh[f.slice(0, -5)] = prepareShader(r.wgsl.replaceAll(R + '/', '')); }
+writeFileSync(O + '/data/shaders.json', JSON.stringify(sh));
+const stub = { name: 'stub', setup(b) { b.onResolve({ filter: /modules\/sound\.js$|^\.\/sound\.js$/ }, () => existsSync(R + '/src/modules/sound.js') ? { path: R + '/src/modules/sound.js' } : { path: 'none', namespace: 'stub' }); b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ contents: 'export const createSound = () => null;' })); } };
+const res = await build({ entryPoints: [R + '/src/main.js'], bundle: true, format: 'esm', target: 'es2022', outfile: O + '/app.js', minifySyntax: false, minifyWhitespace: false, legalComments: 'inline', loader: { '.json': 'json' }, plugins: [stub], metafile: true, logLevel: 'warning' });
+let html = readFileSync(R + '/page/index.html', 'utf8'); const notes = R + '/page/notes.html'; html = html.replace('<!--NOTES-->', () => existsSync(notes) ? readFileSync(notes, 'utf8') : ''); writeFileSync(O + '/index.html', html);
+for (const f of readdirSync(R + '/data')) if (/\.(json|webp|mp3)$/.test(f)) copyFileSync(`${R}/data/${f}`, `${O}/data/${f}`);
+for (const f of existsSync(R + '/page/files') ? readdirSync(R + '/page/files') : []) copyFileSync(`${R}/page/files/${f}`, `${O}/${f}`);
+let tot = 0; for (const d of [O, O + '/data']) for (const f of readdirSync(d)) { const s = statSync(`${d}/${f}`); if (s.isFile()) { tot += s.size; console.log((s.size / 1e6).toFixed(2).padStart(7), 'MB', path.relative(O, `${d}/${f}`)); } } console.log((tot / 1e6).toFixed(1), 'MB in all;', Object.keys(sh).length, 'shaders');

@@ -1,0 +1,4 @@
+import { readFileSync } from 'node:fs'; import { openGeo } from '/home/claude/eigen/src/data.js';
+const src = readFileSync('/home/claude/eigen/src/modules/skin.js', 'utf8'), i = src.indexOf('export default'); const body = src.slice(src.indexOf('const CLAMP'), i) + '\nreturn anatomy;'; const anatomy = new Function(body)();
+const geo = await openGeo(JSON.parse(readFileSync('/home/claude/eigen/data/geo.json', 'utf8'))), M = geo.meta; for (const k of ['skin.m', 'skin.nm', 'skinD.v', 'skinP.v', 'skinA.v', 'skinD.i', 'skinP.i', 'skinA.i', 'skinD.uv']) geo.get(k);
+for (let r = 0; r < 3; r++) { const t = process.cpuUsage(), w = performance.now(); const A = anatomy({ M, geo, pools: M.pools }); const u = process.cpuUsage(t); console.log('cpu', ((u.user + u.system) / 1000).toFixed(0), 'ms wall', (performance.now() - w).toFixed(0), 'first', A.first, 'seam', A.seam.length, 'thru filled', (A.thru.filter((x) => x > 0).length / (30161 * 8)).toFixed(3)); }

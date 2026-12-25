@@ -1,0 +1,8 @@
+// pane_stamp.mjs: the equation of the piece as a stencil for the sandblaster: 640 x 128 bits, gzipped, base64. Prints the string for src/modules/pane.js.
+import sharp from 'sharp'; import { readFileSync, writeFileSync } from 'node:fs'; import { gzipSync } from 'node:zlib';
+const W = 640, H = 128, svg = JSON.parse(readFileSync(new URL('../src/math.json', import.meta.url), 'utf8')).eigen.svg, [x, y, w, h] = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);
+const inner = svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '').replace(/currentColor/g, '#fff'), k = Math.min((W - 24) / w, (H - 16) / h), bw = W / k, bh = H / k;
+// stroke 14: the sand eats a little under the edge of the stencil
+const s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${x - (bw - w) / 2} ${y - (bh - h) / 2} ${bw} ${bh}"><rect x="-9999" y="-9999" width="29999" height="29999" fill="#000"/>${inner.replace(/stroke-width="0"/g, 'stroke-width="14"').replace(/stroke="#fff"/g, 'stroke="#fff"')}</svg>`;
+const { data } = await sharp(Buffer.from(s)).resize(W, H).greyscale().raw().toBuffer({ resolveWithObject: true }), bits = new Uint8Array(W * H / 8); let on = 0; for (let i = 0; i < W * H; i++) if (data[i] > 127) { bits[i >> 3] |= 128 >> (i & 7); on++; }
+const z = gzipSync(Buffer.from(bits), { level: 9 }).toString('base64'); writeFileSync('/tmp/pane/stamp.b64', z); await sharp(Buffer.from(Uint8Array.from({ length: W * H }, (_, i) => (bits[i >> 3] >> (7 - (i & 7)) & 1) * 255)), { raw: { width: W, height: H, channels: 1 } }).png().toFile('/tmp/pane/stamp.png'); console.log(z.length, 'characters,', (on / W / H).toFixed(3), 'covered');

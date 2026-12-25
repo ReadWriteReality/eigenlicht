@@ -32,7 +32,7 @@ Then open <http://localhost:8000>. It runs live in a browser with WebGPU (Safari
 | `film.mp4` | The recording: 130 seconds, 720 × 1280 |
 | `poster.webp`, `pair.webp` | A still, and the comparison with Blender shown in the notes |
 
-The original source files are not here. `src/` is present only as bundled into `app.js` and `data/shaders.json`, and the scripts that made the files in `data/` are absent.
+The source is here as well. The page is built from `src/` and `page/`; `tools/` builds it, renders it without a browser and records the film; `bake/` made the files in `data/`. How it came about, wrong turns included, is in `trace/` and [POSTMORTEM.md](POSTMORTEM.md). [SOURCE.md](SOURCE.md) has the build steps and the rest of the map.
 
 ## Credits and licence
 

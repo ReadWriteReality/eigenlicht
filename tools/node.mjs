@@ -1,0 +1,18 @@
+// node.mjs: the page's engine without a page. vgpu/node on whatever Vulkan there is (here: a software one).
+import { readFileSync, existsSync, statSync, mkdirSync, writeFileSync, readdirSync } from 'node:fs';
+import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { createHash } from 'node:crypto';
+import sharp from 'sharp'; import * as V from 'vgpu/node'; import { resolveShader } from '@vgpu/wgsl/runtime'; import { prepareShader } from '@vgpu/wgsl/prepare';
+process.env.VK_ICD_FILENAMES ??= '/usr/share/vulkan/icd.d/lvp_icd.json';
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), WG = ROOT + '/src/wgsl/';
+const cache = new Map();
+export async function shader(name) { if (!cache.has(name)) cache.set(name, (async () => { const entry = WG + name + '.wgsl', r = await resolveShader({ entry }); return prepareShader(r, entry); })()); return cache.get(name); }
+export const json = async (n) => JSON.parse(readFileSync(`${ROOT}/data/${n}.json`, 'utf8'));
+export async function image(n) { const { data, info } = await sharp(`${ROOT}/data/${n}`).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { width: info.width, height: info.height, data: new Uint8Array(data.buffer, data.byteOffset, data.length) }; }
+// vgpu/node asks Dawn for the compatibility profile on Linux, which has no multisampled HDR. Take the full profile ourselves and hand the device over.
+export async function device(opts = {}) { const { create, globals } = await import('webgpu'); Object.assign(globalThis, globals); const nav = create(['backend=vulkan']), ad = await nav.requestAdapter(); if (!ad) throw new Error('no adapter'); const feats = ['float32-filterable', 'timestamp-query'].filter((f) => ad.features.has(f)); const dev = await ad.requestDevice({ requiredFeatures: feats, requiredLimits: { maxStorageBuffersPerShaderStage: 8, maxStorageBufferBindingSize: Math.min(ad.limits.maxStorageBufferBindingSize, 512 << 20), maxBufferSize: Math.min(ad.limits.maxBufferSize, 512 << 20), ...(opts.limits ?? {}) } }); const gpu = await V.initFromDevice(dev); gpu.native = dev; globalThis.__keep = nav; return gpu; }
+export async function start(opts = {}) { const { createEngine } = await import('../src/engine.js'); const gpu = await device(opts); gpu.onError?.((e) => console.error('[gpu]', String(e?.message ?? e).slice(0, 900)));
+  const mods = opts.modules ?? await Promise.all(['skin', 'jewel', 'lace'].map(async (m) => (await import(`../src/modules/${m}.js`)).default)); const E = await createEngine({ V, gpu, shader, json, image, size: opts.size, quality: opts.quality, modules: mods }); return { V, gpu, E }; }
+export async function png(t, file) { const [w, h] = t.size, px = await t.color.read({ mipLevel: 0, region: 'all' }); mkdirSync(path.dirname(file), { recursive: true }); await sharp(Buffer.from(px.buffer, px.byteOffset, px.byteLength), { raw: { width: w, height: h, channels: 4 } }).removeAlpha().png().toFile(file); }
+/** the lens module's picture if there is one, else the bare v0 lens pass; saved as PNG */
+export async function save(E, file, { from, set = {} } = {}) { if (!from && E.lens?.present) { const [w, h] = E.viewT.size, t = V.target(E.gpu, { size: [w, h], format: 'rgba8unorm' }); V.frame(E.gpu, (f) => E.lens.present(f, t, set)); return png(t, file); }
+ const src = from ?? E.viewT, [w, h] = src.size, t = V.target(E.gpu, { size: [w, h], format: 'rgba8unorm' }), sh = await shader('lens'); const e = V.effect(E.gpu, sh, { set: { ln: { exposure: 0.92, seed: 1, view: 0, zoom: 1, at: [0.5, 0.5], res: [w, h], ...set }, scene: src, lin: E.S.lin, lamp: E.R.lamp } }); e.draw(t); await png(t, file); e.dispose(); }

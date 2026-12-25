@@ -1,0 +1,8 @@
+// cost.mjs: what does each module cost? Seconds per turn with one of them left out. node tools/cost.mjs [t] [h]
+import { start } from './node.mjs'; import { film } from '../src/film.js'; import MODULES from '../src/modules/index.js'; import * as V from 'vgpu/node';
+const t = +(process.argv[2] ?? 90), H = +(process.argv[3] ?? 900), W = Math.round(H * 0.8), { E, gpu } = await start({ size: [W, H], quality: { eyeRes: [432, 540] }, modules: MODULES }), out = V.target(gpu, { size: [W, H], format: 'rgba8unorm' });
+const { s, view } = film(t, { start: [-52, 26], thread: E.thread }); delete s.speed; Object.assign(s, { rate: 1, grab: 1 }); E.view = view; E.setLamp(new Float32Array(2240).fill(0.5));
+const turn = async (o = {}) => { E.turn({ ...s, ...o }, (f) => E.lens.present(f, out)); await gpu.settled(); await out.color.read({ mipLevel: 0, region: 'all' }); }, time = async (n, f, k = 2) => { await f(); const T = performance.now(); for (let i = 0; i < k; i++) await f(); console.log(n.padEnd(26), ((performance.now() - T) / k / 1000).toFixed(2), 's'); };
+await time('everything', turn); const all = [...E.mods]; for (const n of ['air', 'pane', 'skin', 'lace', 'jewel']) { E.mods.length = 0; E.mods.push(...all.filter((m) => m.name !== n)); await time('without ' + n, turn); } E.mods.length = 0; E.mods.push(...all);
+for (const m of all) for (const h of ['compute', 'pre', 'opaque', 'cloth', 'late', 'post']) if (m[h] && ['skin', 'lace', 'jewel', 'pane'].includes(m.name)) { const f = m[h]; m[h] = () => {}; await time(`without ${m.name}.${h}`, turn, 1); m[h] = f; }
+E.view = null; await time('from the eye', turn); gpu.dispose(); process.exit(0);

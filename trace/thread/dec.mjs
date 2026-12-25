@@ -1,0 +1,4 @@
+import { readFileSync } from 'node:fs'; import { gunzip, b64 } from '/home/claude/eigen/src/data.js';
+const J = JSON.parse(readFileSync('/home/claude/eigen/data/thread.json')); const { strands: ns, points: np } = J.yarn, b = await gunzip(b64(J.yarn.gz)); console.log(ns, np, b.length, 2*ns+4*ns+2*(np-ns)+np);
+const kind = b.subarray(0, ns), n = b.subarray(ns, 2*ns); let sum = 0; for (const q of n) sum += q; console.log('sum n', sum); const u16=(o,n)=>{const a=new Uint16Array(n);for(let i=0;i<n;i++)a[i]=b[o+i]|b[o+n+i]<<8;for(let i=1;i<n;i++)a[i]+=a[i-1];return a;}; const sx=u16(2*ns,ns),sy=u16(4*ns,ns); const X=(q)=>(q/65535*2-1)*95.31,Y=(q)=>(q/65535*2-1)*119.14;
+for (let s=0;s<ns;s++) if (kind[s]===4 && Math.abs(X(sx[s])+6)<4 && Math.abs(Y(sy[s])+6)<4) console.log(s, kind[s], n[s], X(sx[s]).toFixed(2), Y(sy[s]).toFixed(2));

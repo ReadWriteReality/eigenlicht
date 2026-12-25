@@ -1,0 +1,21 @@
+{
+ "name": "eigenlicht",
+ "version": "1.0.0",
+ "description": "One pixel, a hand in lace, and a picture that becomes its own lamp",
+ "license": "MIT",
+ "dependencies": {
+  "@fontsource/old-standard-tt": "^5.3.1",
+  "esbuild": "^0.28.2",
+  "mathjax-full": "^3.2.1",
+  "sharp": "^0.35.6",
+  "vgpu": "^0.7.1",
+  "webgpu": "^0.4.0",
+  "@vgpu/wgsl": "^0.7.1"
+ },
+ "type": "module",
+ "private": true,
+ "scripts": {
+  "build": "node tools/build.mjs",
+  "serve": "node tools/serve.mjs"
+ }
+}

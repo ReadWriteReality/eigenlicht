@@ -1,0 +1,11 @@
+// any.mjs [n] [passes]: does it matter which pixel you begin with? n random pixels, each run on its own; how far apart are the lamps after every pass?
+import { start, ROOT } from './node.mjs'; import { writeFileSync } from 'node:fs'; import { P, D } from '../src/params.js';
+const n = +(process.argv[2] ?? 8), K = +(process.argv[3] ?? 40), t = +(process.argv[4] ?? 0); const { E, gpu } = await start({ size: [216, 270], quality: { eyeRes: [216, 270], msaa: false } });
+const rnd = (i, a) => { const x = Math.sin(i * 127.1 + a * 311.7) * 43758.5453; return x - Math.floor(x); }, runs = [], base = { time: t, morph: 1, skinOn: 1, glassOn: 0, haze: 0, seed: 0, rate: 1, keep: 0, grab: 1, macro: 0, onPane: 0 };
+for (let i = 0; i < n; i++) { const key = [(rnd(i, 1) * 2 - 1) * D.hw * 0.98, (rnd(i, 2) * 2 - 1) * D.hh * 0.98, 0.3, 1], seq = []; E.setLamp(new Float32Array(2240)); E.view = null; E.turn({ ...base, key, keyCol: [900, 774, 648, 0.35], closed: 0, picOn: 0 }); E.turn({ ...base, key, closed: 0, picOn: 0 });
+  for (let k = 1; k <= K; k++) { E.turn({ ...base, key: [0, 0, 0.3, 0], closed: 1, picOn: 1 }); const l = await E.readLamp(); seq.push(l.slice(0, 720)); } runs.push({ key, seq }); console.log('start', key.slice(0, 2).map((x) => x.toFixed(0)).join(','), 'done'); }
+const mean = Array.from({ length: K }, (_, k) => { const m = new Float64Array(720); for (const r of runs) r.seq[k].forEach((v, j) => { m[j] += v / n; }); return m; }), rows = [];
+for (let k = 0; k < K; k++) { const fin = mean[K - 1]; let worst = 0, avg = 0; for (const r of runs) { let d = 0, s = 0; for (let j = 0; j < 720; j++) if (j % 4 < 3) { d += Math.abs(r.seq[k][j] - fin[j]); s += Math.abs(fin[j]); } worst = Math.max(worst, d / s); avg += d / s / n; } rows.push([k + 1, avg, worst]); }
+for (const [k, a, w] of rows) if (k <= 10 || k % 5 === 0) console.log(`after pass ${String(k).padStart(2)}: average difference ${(a * 100).toFixed(3)} %, worst ${(w * 100).toFixed(3)} %`);
+const a = rows.filter((r) => r[1] > 2e-4 && r[0] > 3), q = a.length > 3 ? Math.exp((Math.log(a.at(-1)[1]) - Math.log(a[0][1])) / (a.at(-1)[0] - a[0][0])) : NaN; console.log('ratio per pass (second eigenvalue over first):', q.toFixed(3));
+writeFileSync(ROOT + '/work/any.json', JSON.stringify({ n, K, rows, ratio: q, starts: runs.map((r) => r.key) })); gpu.dispose(); process.exit(0);
