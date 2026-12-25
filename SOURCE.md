@@ -25,6 +25,20 @@ node tools/film.mjs --h 900 --from 0 --to 130 --part 6        # the whole film i
 
 The recorder draws the words in Old Standard TT, which has to be installed in the system (`@fontsource/old-standard-tt` brings it along).
 
+## Make the README's pictures
+
+The page's own engine, seen wide and frame by frame. About an hour on two CPU cores.
+
+```sh
+node tools/readme_title.mjs                          # the word and one pixel, solved at 97 places
+node tools/readme.mjs rule --w 528 --h 660           # four first pixels, thirty passes each
+node tools/readme.mjs walk
+node tools/readme.mjs closer
+node tools/readme.mjs open --to 228 --air 1024       # the opening: a finer grid for the light in the glass than the page's 512
+node tools/readme.mjs open --from 228
+for s in title walk one rule closer; do python3 tools/readme_cut.py $s; done      # crops, words, AVIF and WebP -> media/
+```
+
 ## Where things are
 
 | Path | What it holds |
@@ -37,7 +51,7 @@ The recorder draws the words in Old Standard TT, which has to be installed in th
 | `page/` | The page and its notes, before they are joined into `index.html` |
 | `data/score.js` | The room's own matrix for the sound, bundled into `app.js` |
 | `bake/` | What made `data/`: light transport by path tracing (C), diffusion in skin, squeezing to rank 32, tracing the net and the yarn back out of the published lace map |
-| `tools/` | Build, server, renders without a browser, the film recorder, tests, the score |
+| `tools/` | Build, server, renders without a browser, the film recorder, tests, the score, the README's pictures (`readme*`) |
 | `audit/` | The second opinion: the same lamp in Blender Cycles, the loop against `numpy.linalg.eig`. `audit/proto/` is the first proof of the idea, and the Blender scene the audit reuses |
 | `trace/` | How each part came about, written by whoever built it, with the pictures that were wrong and the scripts they made for themselves |
 | `POSTMORTEM.md` | How the whole thing went |
