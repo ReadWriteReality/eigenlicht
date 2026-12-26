@@ -4,6 +4,7 @@ import path from 'node:path'; import { fileURLToPath } from 'node:url'; import {
 import sharp from 'sharp'; import * as V from 'vgpu/node'; import { resolveShader } from '@vgpu/wgsl/runtime'; import { prepareShader } from '@vgpu/wgsl/prepare';
 process.env.VK_ICD_FILENAMES ??= '/usr/share/vulkan/icd.d/lvp_icd.json';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), WG = ROOT + '/src/wgsl/';
+for (const d of ['work', 'shots', 'film', 'audit/data']) mkdirSync(`${ROOT}/${d}`, { recursive: true });      // scratch folders are not in git, so a fresh clone has none of them
 const cache = new Map();
 export async function shader(name) { if (!cache.has(name)) cache.set(name, (async () => { const entry = WG + name + '.wgsl', r = await resolveShader({ entry }); return prepareShader(r, entry); })()); return cache.get(name); }
 export const json = async (n) => JSON.parse(readFileSync(`${ROOT}/data/${n}.json`, 'utf8'));
