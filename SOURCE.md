@@ -25,6 +25,19 @@ node tools/film.mjs --h 900 --from 0 --to 130 --part 6        # the whole film i
 
 The recorder draws the words in Old Standard TT, which has to be installed in the system (`@fontsource/old-standard-tt` brings it along).
 
+## Let Blender run the loop
+
+Blender's path tracer starts from one lit patch in a corner, follows the rule by itself, and should end at the same photograph. Needs `npm ci` and Python 3.13, and about four minutes on two CPU cores.
+
+```sh
+pip install bpy==5.3.1 opencv-python-headless
+python audit/own_loop.py                  # writes audit/own_loop_0.png; exit code 1 if the two end up too far apart
+python audit/own_loop.py --pose 7         # another moment of the hand, one that lies between two baked ones
+python audit/own_loop.py --fault near     # a planted fault, the screen 5 mm too near: this one has to fail
+```
+
+It does not notice a screen 5 mm too far, or skin that gives back 10 % less light. The head of the file says what it can see.
+
 ## Make the README's pictures
 
 The page's own engine, seen wide and frame by frame. About an hour on two CPU cores.
@@ -52,7 +65,7 @@ for s in title walk one rule closer; do python3 tools/readme_cut.py $s; done    
 | `data/score.js` | The room's own matrix for the sound, bundled into `app.js` |
 | `bake/` | What made `data/`: light transport by path tracing (C), diffusion in skin, squeezing to rank 32, tracing the net and the yarn back out of the published lace map |
 | `tools/` | Build, server, renders without a browser, the film recorder, tests, the score, the README's pictures (`readme*`) |
-| `audit/` | The second opinion: the same lamp in Blender Cycles, the loop against `numpy.linalg.eig`. `audit/proto/` is the first proof of the idea, and the Blender scene the audit reuses |
+| `audit/` | The second opinion: the same lamp in Blender Cycles, Blender running the loop by itself (`own_loop.py`), the loop against `numpy.linalg.eig`. `audit/proto/` is the first proof of the idea, and the Blender scene the audit reuses |
 | `trace/` | How each part came about, written by whoever built it, with the pictures that were wrong and the scripts they made for themselves |
 | `POSTMORTEM.md` | How the whole thing went |
 
@@ -69,6 +82,8 @@ Building and serving work anywhere. Many of the other scripts were only ever run
 | Lamp of the loop against numpy's eigenvector of the measured 180 x 180 matrix, red / green / blue | 3.8 / 2.5 / 1.4 % apart |
 | Our picture against Cycles, same lamp, nothing scaled: total light | +6.5 / +4.3 / +5.0 % |
 | Correlation; mean difference in the brighter half and the darker half | .98 to .99; 9 to 10 %, 15 to 21 % |
+| Blender running the loop by itself: the lamp it settles on against ours, red / green / blue | 3.8 / 4.4 / 4.6 % apart |
+| Correlation of the two photographs | .97 to .98 |
 | Picture with no lamp | exactly 0 |
 | R-HRC, p to q against q to p; against rhrc-ts; against brute force | 0.02 %; 0.07 %; 1.9 % |
 
