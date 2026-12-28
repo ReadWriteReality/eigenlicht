@@ -39,6 +39,22 @@ node tools/readme.mjs open --from 228
 for s in title walk one rule closer; do python3 tools/readme_cut.py $s; done      # crops, words, AVIF and WebP -> media/
 ```
 
+## Settle in six looks
+
+The loop keeps only its latest look. `src/settle.js` keeps the last six and mixes them, and the light is where the loop alone would have it after about sixteen. When the hand jumps with its light still on, four were enough in the one jump tried, from 0 s to 5 s. It is meant for stills and recordings. Nothing uses it yet, the page included, so `dist/` comes out the same.
+
+```js
+import { settle } from '../src/settle.js';
+await settle(E, set);      // six looks, then the mixture is the lamp
+E.turn(set);               // draws the settled picture
+```
+
+```sh
+node tools/fewer_looks.mjs               # against 45 looks: two moments of the hand, six first patches; about six minutes on two CPU cores; exit code 1 if a lamp ends up too far off
+node tools/fewer_looks.mjs --looks 3     # too few: this one has to fail
+python3 audit/fewer_looks.py             # numpy mixes the same lamps
+```
+
 ## Where things are
 
 | Path | What it holds |
@@ -47,6 +63,7 @@ for s in title walk one rule closer; do python3 tools/readme_cut.py $s; done    
 | `src/engine.js` | One turn: move, multiply light by matrix, look, let what was seen be the next light |
 | `src/film.js`, `src/clock.js` | The film as a function of time |
 | `src/wgsl/reduce.wgsl` | The picture becomes the lamp. The whole idea is in this file |
+| `src/settle.js` | The settled light after six looks. For stills and recordings, not for the page |
 | `src/modules/` | skin, jewel, lace, thread (the opening), pane, air (R-HRC), lens (tone, focus, the dive), sound |
 | `page/` | The page and its notes, before they are joined into `index.html` |
 | `data/score.js` | The room's own matrix for the sound, bundled into `app.js` |
@@ -66,6 +83,9 @@ Building and serving work anywhere. Many of the other scripts were only ever run
 | --- | --- |
 | Eight random first pixels, average difference of the lamps after 10 / 20 / 30 passes | 4.1 % / 0.16 % / 0.004 % |
 | Shrink factor per pass, the second eigenvalue over the first | .72 |
+| After six looks, the loop alone, worst of two moments and six first patches: lamp off by, picture off by | 6.7 %, 11.0 % |
+| After six looks, mixed | 0.24 %, 0.44 % |
+| After sixteen looks, the loop alone | 0.31 %, 0.46 % |
 | Lamp of the loop against numpy's eigenvector of the measured 180 x 180 matrix, red / green / blue | 3.8 / 2.5 / 1.4 % apart |
 | Our picture against Cycles, same lamp, nothing scaled: total light | +6.5 / +4.3 / +5.0 % |
 | Correlation; mean difference in the brighter half and the darker half | .98 to .99; 9 to 10 %, 15 to 21 % |
