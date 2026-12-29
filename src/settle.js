@@ -2,7 +2,7 @@
 // A turn sends the lamp through the hand and keeps what comes back, and .72 of what was still wrong stays wrong. But each turn also says what the hand makes of one lamp.
 // So keep the last lamps shown, and what came back of each. Of all their mixtures take the one that comes back most nearly unchanged, and send it through once more:
 // Rayleigh-Ritz on the Krylov space, a textbook method. It needs no look that the loop did not take anyway.
-// The page does not use it: there the settling is what one is meant to see. It is for stills, for recordings and for a hand that has just moved.
+// The page does not use it: there the settling is what one is meant to see. The stills of tools/iso.mjs do.
 const N = 180, SEEN = 6;                     // patches; how many of the last lamps are mixed at most
 /** One colour. X: lamps shown, Y: what came back of each, newest first. Gives the mixture, once more through the hand. */
 function ritz(X, Y) {

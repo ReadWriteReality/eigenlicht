@@ -43,7 +43,7 @@ for s in title walk one rule closer; do python3 tools/readme_cut.py $s; done    
 
 The loop keeps only its latest look. `src/settle.js` keeps the last six and mixes them, and the light is where the loop alone would have it after about sixteen. When the hand jumps with its light still on, four were enough in the one jump tried, from 0 s to 5 s. The dark lamp the engine starts with is as good a start as any. One lit patch in a far corner is not: six looks can leave the lamp 3 % off, eight under 1 %.
 
-It is meant for stills and recordings. Nothing uses it yet, the page included, so `dist/` comes out the same.
+The stills of `tools/iso.mjs` use it: eight turns for a new pose instead of fourteen, and closer to the settled picture. The page does not, so `dist/` comes out the same.
 
 ```js
 import { settle } from '../src/settle.js';
@@ -65,7 +65,7 @@ python3 audit/fewer_looks.py             # numpy mixes the same lamps
 | `src/engine.js` | One turn: move, multiply light by matrix, look, let what was seen be the next light |
 | `src/film.js`, `src/clock.js` | The film as a function of time |
 | `src/wgsl/reduce.wgsl` | The picture becomes the lamp. The whole idea is in this file |
-| `src/settle.js` | The settled light after six looks. For stills and recordings, not for the page |
+| `src/settle.js` | The settled light after six looks. For the stills of `tools/iso.mjs`, not for the page |
 | `src/modules/` | skin, jewel, lace, thread (the opening), pane, air (R-HRC), lens (tone, focus, the dive), sound |
 | `page/` | The page and its notes, before they are joined into `index.html` |
 | `data/score.js` | The room's own matrix for the sound, bundled into `app.js` |
@@ -88,6 +88,7 @@ Building and serving work anywhere. Many of the other scripts were only ever run
 | After six looks, the loop alone, worst of two moments and six first patches: lamp off by, picture off by | 6.7 %, 11.0 % |
 | After six looks, mixed | 0.25 %, 0.40 % |
 | After sixteen looks, the loop alone | 0.31 %, 0.46 % |
+| A still of a new pose (`hero`): turns; pixels off by 3 steps of 255 or more | 8; none. With the loop alone 14; 5.1 % |
 | Lamp of the loop against numpy's eigenvector of the measured 180 x 180 matrix, red / green / blue | 3.8 / 2.5 / 1.4 % apart |
 | Our picture against Cycles, same lamp, nothing scaled: total light | +6.5 / +4.3 / +5.0 % |
 | Correlation; mean difference in the brighter half and the darker half | .98 to .99; 9 to 10 %, 15 to 21 % |
