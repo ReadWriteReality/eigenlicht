@@ -41,7 +41,9 @@ for s in title walk one rule closer; do python3 tools/readme_cut.py $s; done    
 
 ## Settle in six looks
 
-The loop keeps only its latest look. `src/settle.js` keeps the last six and mixes them, and the light is where the loop alone would have it after about sixteen. When the hand jumps with its light still on, four were enough in the one jump tried, from 0 s to 5 s. It is meant for stills and recordings. Nothing uses it yet, the page included, so `dist/` comes out the same.
+The loop keeps only its latest look. `src/settle.js` keeps the last six and mixes them, and the light is where the loop alone would have it after about sixteen. When the hand jumps with its light still on, four were enough in the one jump tried, from 0 s to 5 s. The dark lamp the engine starts with is as good a start as any. One lit patch in a far corner is not: six looks can leave the lamp 3 % off, eight under 1 %.
+
+It is meant for stills and recordings. Nothing uses it yet, the page included, so `dist/` comes out the same.
 
 ```js
 import { settle } from '../src/settle.js';
@@ -84,7 +86,7 @@ Building and serving work anywhere. Many of the other scripts were only ever run
 | Eight random first pixels, average difference of the lamps after 10 / 20 / 30 passes | 4.1 % / 0.16 % / 0.004 % |
 | Shrink factor per pass, the second eigenvalue over the first | .72 |
 | After six looks, the loop alone, worst of two moments and six first patches: lamp off by, picture off by | 6.7 %, 11.0 % |
-| After six looks, mixed | 0.24 %, 0.44 % |
+| After six looks, mixed | 0.25 %, 0.40 % |
 | After sixteen looks, the loop alone | 0.31 %, 0.46 % |
 | Lamp of the loop against numpy's eigenvector of the measured 180 x 180 matrix, red / green / blue | 3.8 / 2.5 / 1.4 % apart |
 | Our picture against Cycles, same lamp, nothing scaled: total light | +6.5 / +4.3 / +5.0 % |
