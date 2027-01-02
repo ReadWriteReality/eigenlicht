@@ -13,8 +13,9 @@ Fill the room with flat, upright slices, side by side. Each is a flat world, and
 
 Per direction and orientation: `halve`, `up` x 5, `down` x 5, `gather` at 64^3. Workgroup z is the slice, so one dispatch does all 64 at once. Then one `resolve` writes two 3D textures: mean radiance, and which way it is going.
 
-**The cells are not square** (sqrt(1 + t^2) wide, 1 high), so the two chord lengths in Orion Reed's playground, 0.96043387 and 1.3582586, no longer fit. Those two are the best straight line under sqrt(1 + s^2), an old rule: signal processing calls it "alpha max plus beta min",
-image processing the best 3 x 3 chamfer weights. `chords(A, B)` in `tables3d.js` is the same rule for sqrt(A^2 + B^2 s^2), one pair for every direction.
+**How long is a ray?** Every ray is made of steps one column wide, flat or slanted, so its length comes out as a straight line in the slope where it should be sqrt(1 + s^2). The pair in Orion Reed's playground, 0.96043387 and 1.3582586, keeps the worst direction as small as it can be: 4.0 %.
+That is an old rule, "alpha max plus beta min". It is also 1.3 % too long on average, and every small lamp came out that much too bright. `chords(A, B)` in `tables3d.js` is right on average over the sphere instead: both true lengths times 2 / (1 + P / sin P), P the angle between the two steps.
+It costs nothing. The worst direction goes from 5.9 % to 7.8 %, whole rooms do not notice. In a flat world the same idea gives 0.9481 and 1.3408, which are Verwer's weights for distance maps (1991).
 
 ## 2 · Numbers (`node src/air/test3d.mjs --big`, software Vulkan)
 
@@ -29,12 +30,12 @@ Against 8192 straight rays per voxel, in a room with a ceiling lamp, a pillar, a
 
 | check | N | result |
 | --- | --- | --- |
-| GPU (f16) against the same sum in f64 on the CPU, random lamps, walls, cloth, haze | 32 | **5.3e-4** |
+| GPU (f16) against the same sum in f64 on the CPU, random lamps, walls, cloth, haze | 32 | **5.2e-4** |
 | 8 directions turned 8 times against 64 at once | 64 | **0.00 %** apart |
-| p → q against q → p, 14 random pairs through walls, cloth, haze | 32 | mean **2.8e-4**, worst 6.4e-4 |
+| p → q against q → p, 14 random pairs through walls, cloth, haze | 32 | mean **2.4e-4**, worst 8.5e-4 |
 | everything has radiance 1, 1 comes in from outside | 32 | **0.9995 .. 1.0000**, flow <= 0.0001 |
-| small lamp x inverse square, at 8 to 32 voxels | 64 | 1.015 .. 1.018 |
-| the same, by climb 0-30, 30-60, 60-90 degrees | 64 | 1.017, 0.999, 1.040 |
+| small lamp x inverse square, at 8 to 32 voxels | 64 | **1.001 .. 1.005** (1.015 .. 1.018 with the playground's rule) |
+| the same, by climb 0-30, 30-60, 60-90 degrees | 64 | 1.006, 0.985, 1.024 |
 | wall one voxel thin whose voxels meet only at edges, slope 1 and 0.6 | 64 | **0.000 %** gets behind it |
 | solve(p - m) against solve(p) - solve(m): negative lamps | 32 | 1.8e-4 |
 

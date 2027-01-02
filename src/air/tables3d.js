@@ -7,9 +7,10 @@ const log2 = Math.log2;
 export const rayCount3D = (N, L) => (N / L) * (2 * L + 1) * (N + L);
 export const coneLength = (N) => 2 * (N - 1) + log2(N) + 2 * N + 1;         // levels 1, 2, 4 .. N, each 2 L + 1 numbers
 export const tableLength = (N) => 2 * coneLength(N) + N;                     // cones for rays along the ground, cones for rays along the height, shifts
-/** The best straight line under sqrt(A^2 + B^2 s^2), s = 0..1: length of a one-column ray of slope 0 and of slope 1, off by the same share at both ends and in the middle.
- *  For square cells (A = B = 1) this is 0.96043387, 1.3582586, the pair in Orion Reed's playground. Signal processing knows the rule as "alpha max plus beta min", image processing as the best 3 x 3 chamfer weights. Here it is for cells that are not square. */
-export function chords(A, B) { const E = Math.hypot(A, B) - A, k = 2 / (1 + Math.sqrt(1 + (E / B) ** 2)); return [k * A, k * (A + E)]; }
+/** Length of a one-column ray of slope 0 and of slope 1. Every longer ray is made of these two steps, so its length comes out as a straight line in s where it should be sqrt(A^2 + B^2 s^2). This pair is right on average over all directions of a sphere.
+ *  The pair in Orion Reed's playground (0.96043387, 1.3582586 for square cells) keeps the worst direction as small as it can be instead: "alpha max plus beta min". It is 1.3 % too long on average, which made small lamps that much too bright.
+ *  Neither is new. In a flat world the average rule gives 0.9481, 1.3408, the 3 x 3 chamfer weights of Verwer (1991). */
+export function chords(A, B) { const P = Math.atan2(B, A), k = 2 / (1 + P / Math.sin(P)); return [k * A, k * Math.hypot(A, B)]; }
 const GAUSS = (() => { const n = 16, o = []; for (let i = 0; i < n; i++) { let x = Math.cos((Math.PI * (i + 0.75)) / (n + 0.5)), d = 1; for (let k = 0; k < 50; k++) { let a = 1, b = x; for (let j = 2; j <= n; j++) [a, b] = [b, ((2 * j - 1) * x * b - (j - 1) * a) / j]; d = (n * (x * b - a)) / (x * x - 1); x -= b / d; } o.push([(1 - x) / 2, 1 / ((1 - x * x) * d * d)]); } return o; })();
 /** Cones for one orientation. The 2D solver gives a line of slope s the weight d(angle). A slice of a room has to weigh it with the cosine of its climb as well: slices that meet in a vertical line crowd together there. */
 function cones(N, w, orient, c0, c1) {
